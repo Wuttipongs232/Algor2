@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>World Attractions - สถานที่ท่องเที่ยวทั่วโลก</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #bd4b51 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+            padding: 20px;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .loading {
+            text-align: center;
+            color: white;
+            font-size: 1.5rem;
+            padding: 50px;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255,255,255,0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .attractions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 25px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+
+        .card-image {
+            width: 100%;
+            height: 220px;
+            object-fit: cover;
+        }
+
+        .card-content {
+            padding: 20px;
+        }
+
+        .card-title {
+            font-size: 1.4rem;
+            color: #333;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .card-detail {
+            color: #666;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        .card-location {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #888;
+            font-size: 0.85rem;
+        }
+
+        .card-location svg {
+            width: 16px;
+            height: 16px;
+            fill: #667eea;
+        }
+
+        .card-footer {
+            padding: 15px 20px;
+            background: #f8f9fa;
+            border-top: 1px solid #eee;
+        }
+
+        .map-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.3s;
+        }
+
+        .map-link:hover {
+            color: #764ba2;
+        }
+
+        .map-link svg {
+            width: 18px;
+            height: 18px;
+            fill: currentColor;
+        }
+
+        .error {
+            text-align: center;
+            color: white;
+            background: rgba(255,0,0,0.3);
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px;
+        }
+
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 1.8rem;
+            }
+            
+            .attractions-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🌍 World Attractions</h1>
+            <p>สถานที่ท่องเที่ยวชื่อดังทั่วโลก | Famous Tourist Destinations</p>
+        </header>
+
+        <div id="loading" class="loading">
+            <div class="spinner"></div>
+            <p>กำลังโหลดข้อมูล... Loading...</p>
+        </div>
+
+        <div id="attractions" class="attractions-grid"></div>
+
+        <div id="error" class="error" style="display: none;"></div>
+    </div>
+
+    <script>
+        const API_URL = 'https://www.melivecode.com/api/attractions';
+
+        async function fetchAttractions() {
+            const loadingEl = document.getElementById('loading');
+            const attractionsEl = document.getElementById('attractions');
+            const errorEl = document.getElementById('error');
+
+            try {
+                const response = await fetch(API_URL);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const attractions = await response.json();
+                
+                loadingEl.style.display = 'none';
+                
+                renderAttractions(attractions);
+
+            } catch (error) {
+                loadingEl.style.display = 'none';
+                errorEl.style.display = 'block';
+                errorEl.innerHTML = `
+                    <h3>เกิดข้อผิดพลาด / Error</h3>
+                    <p>${error.message}</p>
+                    <button onclick="fetchAttractions()" style="margin-top: 15px; padding: 10px 20px; cursor: pointer;">
+                        ลองใหม่ / Retry
+                    </button>
+                `;
+            }
+        }
+
+        function renderAttractions(attractions) {
+            const container = document.getElementById('attractions');
+            
+            container.innerHTML = attractions.map(attraction => `
+                <div class="card">
+                    <img 
+                        class="card-image" 
+                        src="${attraction.coverimage}" 
+                        alt="${attraction.name}"
+                        onerror="this.src='https://via.placeholder.com/400x220?text=Image+Not+Found'"
+                    >
+                    <div class="card-content">
+                        <h2 class="card-title">${attraction.name}</h2>
+                        <p class="card-detail">${attraction.detail}</p>
+                        <div class="card-location">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+                            </svg>
+                            <span>Lat: ${attraction.latitude.toFixed(4)}, Long: ${attraction.longitude.toFixed(4)}</span>
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <a 
+                            class="map-link" 
+                            href="https://www.google.com/maps?q=${attraction.latitude},${attraction.longitude}" 
+                            target="_blank"
+                        >
+                            <svg viewBox="0 0 24 24">
+                                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+                            </svg>
+                            ดูบน Google Maps / View on Google Maps
+                        </a>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Load attractions when page loads
+        document.addEventListener('DOMContentLoaded', fetchAttractions);
+    </script>
+</body>
+</html>
